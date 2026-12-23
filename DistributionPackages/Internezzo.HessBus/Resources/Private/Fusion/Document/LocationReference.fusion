@@ -1,7 +1,7 @@
 # Reference strategy (see Internezzo.HessMaster.locations.strategy): location reference documents are regular
 # documents of this site underneath Internezzo.HessMaster:Mixin.LocationsOverview that render the title and
-# content of the referenced master location. They are created automatically according to the "sites" property
-# of the master locations (see Internezzo\HessMaster\Service\LocationReferenceSynchronizer).
+# content of the referenced master location. They are created automatically according to the products and
+# services the master locations are linked to (see Internezzo\HessMaster\Service\LocationReferenceSynchronizer).
 prototype(Internezzo.HessMaster:Document.LocationReference) < prototype(Internezzo.HessBus:Document.AbstractPage) {
   @context.locationNode = ${q(node).property('location')}
 

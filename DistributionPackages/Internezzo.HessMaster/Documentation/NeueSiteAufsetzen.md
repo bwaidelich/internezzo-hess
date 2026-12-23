@@ -45,18 +45,24 @@ Das Package-Verzeichnis, `composer.json` und `composer.lock` gehören ins Git-Re
 ./flow hesssite:setup --package-key Internezzo.HessBeispiel --name "Hess Beispiel" --hostname hessbeispiel.hess.ddev.site --languages de,fr,it
 ```
 
-Angelegt werden die Site, die Domain und pro Sprache die Startseite mit ihren automatisch erzeugten Unterseiten.
+Angelegt werden die Site, die Domain und pro Sprache die Startseite mit den Übersichtsseiten für Produkte,
+Dienstleistungen, Standorte und Personen. Die Seitentitel sind zunächst in allen Sprachen deutsch und müssen übersetzt werden.
 Bei `--languages` nur die Sprachen angeben, die die Website wirklich anbietet. Der Befehl ergänzt nur Fehlendes und
 kann deshalb gefahrlos wiederholt werden.
 
 ## 5. Zentrale Einträge freigeben
 
-1. In der Master-Site den Eintrag öffnen (z. B. einen Standort) und unter «Freigabe pro Site» die neue Site auswählen.
+1. In der Master-Site ein Produkt oder eine Dienstleistung öffnen und unter «Freigabe pro Site» die neue Site auswählen.
 2. Änderung publizieren. Die Freigabe gilt für alle Sprachen des Eintrags.
+
+**Standorte** werden nicht einzeln freigegeben. Ein Standort erscheint auf jeder Site, für die mindestens eines seiner
+verknüpften Produkte oder eine seiner Dienstleistungen freigegeben ist. Verknüpft wird am Standort selbst, unter «Produkte»
+und «Dienstleistungen». Seine Seite auf der Site entsteht automatisch. Neue Standorte sind verborgen, bis die Redaktion sie
+in der Master-Site sichtbar schaltet.
 
 Ein Eintrag erscheint auf einer Site nur in den Sprachen, in denen er existiert. Es gibt keinen Fallback.
 
-Hatten Standorte die Freigabe schon, bevor die Standortübersicht der neuen Site existierte, werden ihre Seiten so nachgezogen:
+Waren Produkte schon freigegeben, bevor die Standortübersicht der neuen Site existierte, werden die Standortseiten so nachgezogen:
 
 ```bash
 ./flow location:syncreferences
@@ -69,7 +75,8 @@ Hatten Standorte die Freigabe schon, bevor die Standortübersicht der neuen Site
 ## 6. Kontrolle
 
 - Startseite in jeder angebotenen Sprache aufrufen (`/de`, `/fr`, `/it`).
-- Freigegebene Standorte erscheinen in der Standortübersicht, nicht freigegebene fehlen.
+- Freigegebene Produkte und Dienstleistungen erscheinen auf ihren Übersichtsseiten, nicht freigegebene fehlen.
+- Die Standortübersicht zeigt die Standorte, die mit diesen Einträgen verknüpft sind.
 - Eine Titeländerung in der Master-Site ist nach dem Publizieren sofort auf der neuen Site sichtbar.
 
 ---
@@ -121,3 +128,15 @@ Der umgebende Cache-Eintrag braucht den Tag des Typs. Nur so wird er bei Änderu
 ```
 @cache.entryTags.products = ${Neos.Caching.nodeTypeTag('Internezzo.HessMaster:Document.Product', site)}
 ```
+
+## Tests
+
+```bash
+bin/phpunit -c Build/BuildEssentials/PhpUnit/UnitTests.xml DistributionPackages/Internezzo.HessMaster/Tests/Unit
+```
+
+```bash
+bin/phpunit -c Build/BuildEssentials/PhpUnit/FunctionalTests.xml DistributionPackages/Internezzo.HessMaster/Tests/Functional
+```
+
+Die funktionalen Tests verwenden eine SQLite-Datenbank im Arbeitsspeicher. Die lokale Datenbank bleibt unverändert.

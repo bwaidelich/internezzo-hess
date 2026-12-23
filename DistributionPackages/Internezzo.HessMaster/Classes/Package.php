@@ -20,7 +20,7 @@ class Package extends BasePackage
         $dispatcher->connect(Node::class, 'nodePropertyChanged', LanguageIndependentPropertySynchronizer::class, 'onNodePropertyChanged');
         $dispatcher->connect(Workspace::class, 'afterNodePublishing', LanguageIndependentPropertySynchronizer::class, 'onNodePublished');
 
-        // Keep location reference documents in sync with the "sites" property of the master locations
+        // Keep location reference documents in sync with the master locations and the products and services they are linked to
         // (only active if Internezzo.HessMaster.locations.strategy is 'reference')
         $dispatcher->connect(Node::class, 'nodeAdded', LocationReferenceSynchronizer::class, 'onNodeAdded');
         $dispatcher->connect(Node::class, 'nodePropertyChanged', LocationReferenceSynchronizer::class, 'onNodePropertyChanged');

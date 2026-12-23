@@ -53,7 +53,7 @@ class LocationCommandController extends CommandController
      * Create/update/remove the location reference documents of all master locations
      *
      * Iterates over all master locations (in all dimensions of the given workspace) and synchronizes their
-     * reference documents in the local sites according to their "sites" property.
+     * reference documents in the local sites according to the products and services they are linked to.
      * Requires the setting Internezzo.HessMaster.locations.strategy to be "reference".
      *
      * @param string $workspace Name of the workspace to synchronize

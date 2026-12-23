@@ -1,0 +1,15 @@
+Neos:
+  Flow:
+    object:
+      includeClasses:
+        # The functional tests of this package require a newer PHPUnit version than the one Flow 8.4 requires.
+        # Without this exclusion, the Testing context can't be compiled
+        'Neos.Party': ['^Neos\\Party\\(?!Tests\\)']
+    mvc:
+      routes:
+        'Neos.Neos':
+          variables:
+            defaultUriSuffix: '.html'
+  Fusion:
+    # Disabled by default in the Testing context, but the tests check that the caches of all sites are flushed
+    enableContentCache: true

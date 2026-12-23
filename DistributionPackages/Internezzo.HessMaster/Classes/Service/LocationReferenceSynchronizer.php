@@ -7,15 +7,20 @@ use Internezzo\HessMaster\Domain\Service\MasterSite;
 use Internezzo\HessMaster\Domain\Service\SiteReleaseService;
 use Neos\ContentRepository\Domain\Model\NodeInterface;
 use Neos\ContentRepository\Domain\Model\Workspace;
+use Neos\ContentRepository\Domain\Service\ContentDimensionPresetSourceInterface;
 use Neos\ContentRepository\Domain\Service\ContextFactoryInterface;
 use Neos\ContentRepository\Domain\Service\NodeTypeManager;
+use Neos\ContentRepository\Domain\Utility\NodePaths;
 use Neos\Flow\Annotations as Flow;
+use Neos\Flow\Persistence\PersistenceManagerInterface;
 use Neos\Flow\Security\Context as SecurityContext;
+use Neos\Neos\Domain\Repository\SiteRepository;
 use Neos\Neos\Domain\Service\SiteService;
 
 /**
  * Creates, updates and removes "Internezzo.HessMaster:Document.LocationReference" documents in the local sites
- * according to the "sites" property of the master location documents.
+ * for all sites the master location documents appear on. That depends on the products and services they are linked to
+ * (see SiteReleaseService), so changes of products and services are considered, too.
  *
  * Only active if the setting Internezzo.HessMaster.locations.strategy is set to "reference".
  *
@@ -36,6 +41,7 @@ class LocationReferenceSynchronizer
     public const STRATEGY_REFERENCE = 'reference';
 
     private const LOCATION_NODE_TYPE = 'Internezzo.HessMaster:Document.Location';
+    private const RELEASABLE_NODE_TYPE = 'Internezzo.HessMaster:Mixin.SiteRelease';
     private const REFERENCE_NODE_TYPE = 'Internezzo.HessMaster:Document.LocationReference';
     private const OVERVIEW_NODE_TYPE = 'Internezzo.HessMaster:Mixin.LocationsOverview';
 
@@ -80,6 +86,32 @@ class LocationReferenceSynchronizer
      */
     protected $nodeTypeManager;
 
+    /**
+     * @Flow\Inject
+     * @var ContentDimensionPresetSourceInterface
+     */
+    protected $contentDimensionPresetSource;
+
+    /**
+     * @Flow\Inject
+     * @var SiteRepository
+     */
+    protected $siteRepository;
+
+    /**
+     * @Flow\Inject
+     * @var PersistenceManagerInterface
+     */
+    protected $persistenceManager;
+
+    /**
+     * Absolute path of the master document that contains the location documents
+     *
+     * @Flow\InjectConfiguration(package="Internezzo.HessMaster", path="routing.masterLocationsNodePath")
+     * @var string
+     */
+    protected $masterLocationsNodePath;
+
     public function isActive(): bool
     {
         return $this->strategy === self::STRATEGY_REFERENCE;
@@ -103,10 +135,15 @@ class LocationReferenceSynchronizer
      */
     public function onNodePropertyChanged(NodeInterface $node, string $propertyName, $oldValue, $newValue): void
     {
-        if (!$this->isActive() || !$this->isLocation($node) || $this->isInPersonalWorkspace($node)) {
+        if (!$this->isActive() || $this->isInPersonalWorkspace($node)) {
             return;
         }
-        if ($propertyName === 'sites' || $propertyName === '_hidden' || in_array($propertyName, self::SYNCHRONIZED_PROPERTIES, true)) {
+        if ($this->isReleasable($node) && in_array($propertyName, ['sites', '_hidden'], true)) {
+            $this->synchronizeLinkedLocations($node, $node->getContext()->getWorkspace());
+            return;
+        }
+        $relevantProperties = array_merge(['_hidden'], self::SYNCHRONIZED_PROPERTIES, SiteReleaseService::LOCATION_LINK_PROPERTIES);
+        if ($this->isLocation($node) && in_array($propertyName, $relevantProperties, true)) {
             $this->synchronize($node);
         }
     }
@@ -116,8 +153,13 @@ class LocationReferenceSynchronizer
      */
     public function onNodeRemoved(NodeInterface $node): void
     {
-        if ($this->isActive() && $this->isLocation($node) && !$this->isInPersonalWorkspace($node)) {
+        if (!$this->isActive() || $this->isInPersonalWorkspace($node)) {
+            return;
+        }
+        if ($this->isLocation($node)) {
             $this->removeReferences($node);
+        } elseif ($this->isReleasable($node)) {
+            $this->synchronizeLinkedLocations($node, $node->getContext()->getWorkspace());
         }
     }
 
@@ -126,7 +168,14 @@ class LocationReferenceSynchronizer
      */
     public function onNodePublished(NodeInterface $node, Workspace $targetWorkspace): void
     {
-        if (!$this->isActive() || !$this->isLocation($node)) {
+        if (!$this->isActive()) {
+            return;
+        }
+        if ($this->isReleasable($node)) {
+            $this->synchronizeLinkedLocations($node, $targetWorkspace);
+            return;
+        }
+        if (!$this->isLocation($node)) {
             return;
         }
         if ($node->isRemoved()) {
@@ -134,6 +183,33 @@ class LocationReferenceSynchronizer
         } else {
             $this->synchronize($node, $targetWorkspace);
         }
+    }
+
+    /**
+     * Synchronizes the reference documents of all locations that are linked to the given product or service, in all languages
+     */
+    private function synchronizeLinkedLocations(NodeInterface $entity, Workspace $workspace): void
+    {
+        // Nodes that were just published are only found in the target workspace after they have been persisted
+        $this->persistenceManager->persistAll();
+        $this->securityContext->withoutAuthorizationChecks(function () use ($entity, $workspace) {
+            foreach ($this->contentDimensionPresetSource->getAllPresets()['language']['presets'] ?? [] as $languagePreset) {
+                $locationsNode = $this->contextFactory->create([
+                    'workspaceName' => $workspace->getName(),
+                    'dimensions' => ['language' => $languagePreset['values']],
+                    'invisibleContentShown' => true,
+                    'inaccessibleContentShown' => true,
+                ])->getNode($this->masterLocationsNodePath);
+                if ($locationsNode === null) {
+                    continue;
+                }
+                foreach ($locationsNode->getChildNodes(self::LOCATION_NODE_TYPE) as $locationNode) {
+                    if (in_array($entity->getIdentifier(), $this->siteReleaseService->linkedEntityIdentifiers($locationNode), true)) {
+                        $this->synchronizeInternal($locationNode, $workspace);
+                    }
+                }
+            }
+        });
     }
 
     /**
@@ -161,9 +237,10 @@ class LocationReferenceSynchronizer
         if (!$this->isLocation($locationNode)) {
             return $result;
         }
+        $releasedSites = $this->siteReleaseService->releasedSites($locationNode, $workspace);
         foreach ($this->findLocalOverviewNodes($locationNode, $workspace) as $siteNodeName => $overviewNode) {
             $referenceNode = $overviewNode->getNode($this->referenceNodeName($locationNode));
-            if (!$this->siteReleaseService->isReleasedFor($locationNode, $siteNodeName)) {
+            if (!in_array($siteNodeName, $releasedSites, true)) {
                 if ($referenceNode !== null && !$referenceNode->isRemoved()) {
                     $referenceNode->remove();
                     $result[$siteNodeName] = 'removed';
@@ -231,6 +308,14 @@ class LocationReferenceSynchronizer
     }
 
     /**
+     * Whether the node is a product or service
+     */
+    private function isReleasable(NodeInterface $node): bool
+    {
+        return $node->getNodeType()->isOfType(self::RELEASABLE_NODE_TYPE);
+    }
+
+    /**
      * Returns the locations overview node of every local (= non-master) site that exists in the given workspace
      * and the dimension of the given node, indexed by the site node name.
      *
@@ -250,13 +335,11 @@ class LocationReferenceSynchronizer
         $contextProperties['inaccessibleContentShown'] = true;
         $context = $this->contextFactory->create($contextProperties);
 
-        $sitesNode = $context->getNode(SiteService::SITES_ROOT_PATH);
-        if ($sitesNode === null) {
-            return [];
-        }
         $overviewNodes = [];
-        foreach ($sitesNode->getChildNodes('Neos.Neos:Site') as $siteNode) {
-            if ($this->masterSite->contains($siteNode)) {
+        // The site nodes are not fetched via their parent node, because that only exists in the default language
+        foreach ($this->siteRepository->findAll() as $site) {
+            $siteNode = $context->getNode(NodePaths::addNodePathSegment(SiteService::SITES_ROOT_PATH, $site->getNodeName()));
+            if ($siteNode === null || $this->masterSite->contains($siteNode)) {
                 continue;
             }
             foreach ($siteNode->getChildNodes(self::OVERVIEW_NODE_TYPE) as $overviewNode) {

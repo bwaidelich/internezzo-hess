@@ -5,7 +5,13 @@
     icon: home
     label: i18n
   childNodes:
+    products:
+      type: 'Internezzo.HessNutzfahrzeuge:Document.Products'
+    services:
+      type: 'Internezzo.HessNutzfahrzeuge:Document.Services'
     locations:
       type: 'Internezzo.HessNutzfahrzeuge:Document.Locations'
+    persons:
+      type: 'Internezzo.HessNutzfahrzeuge:Document.Persons'
     main:
       type: 'Neos.Neos:ContentCollection'

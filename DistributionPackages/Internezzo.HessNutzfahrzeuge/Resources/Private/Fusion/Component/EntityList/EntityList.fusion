@@ -1,0 +1,29 @@
+# List of all central entities of one type that are released for this site
+prototype(Internezzo.HessNutzfahrzeuge:Component.EntityList) < prototype(Neos.Fusion:Component) {
+  # Node type of the entities, e.g. 'Internezzo.HessMaster:Document.Product'
+  entityType = ''
+
+  @private.entities = ${Internezzo.HessMaster.CentralEntities.releasedFor(site, props.entityType)}
+
+  # The entities have no pages of their own, so they are not linked
+  renderer = afx`
+    <h2>{q(node).property('title')}</h2>
+    <ul>
+      <Neos.Fusion:Loop items={private.entities} itemName="entity">
+        <li>{q(entity).property('title')}</li>
+      </Neos.Fusion:Loop>
+    </ul>
+  `
+
+  # Changes of the entities in the master site have to flush the list
+  @cache {
+    mode = 'cached'
+    entryIdentifier {
+      node = ${Neos.Caching.entryIdentifierForNode(node)}
+    }
+    entryTags {
+      1 = ${Neos.Caching.nodeTag(node)}
+      2 = ${Neos.Caching.nodeTypeTag('Internezzo.HessMaster:Mixin.SiteRelease', node)}
+    }
+  }
+}

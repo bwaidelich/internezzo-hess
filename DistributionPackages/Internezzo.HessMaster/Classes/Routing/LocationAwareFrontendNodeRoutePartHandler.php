@@ -24,13 +24,13 @@ use Neos\Neos\Routing\FrontendNodeRoutePartHandler;
  * every other site. This is the 'virtual' strategy (see Internezzo.HessMaster.locations.strategy),
  * with any other strategy this handler behaves like the default one.
  *
- * Only locations that are assigned to the respective site (via their "sites" property) are
+ * Only locations that appear on the respective site (see SiteReleaseService) are
  * treated as virtual sub pages of that site.
  *
  * Matching: "<overview path>/<location uriPathSegment>" on a non-master site is mapped to
  * the master location node with the given uriPathSegment (in the same dimension).
  *
- * Resolving: a master location node requested from a non-master site it is assigned to is
+ * Resolving: a master location node requested from a non-master site it appears on is
  * rendered as "<overview path>/<location uriPathSegment>" on the current site instead of an
  * absolute link to the master site domain.
  *

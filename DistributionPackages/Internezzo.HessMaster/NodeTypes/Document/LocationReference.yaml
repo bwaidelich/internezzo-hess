@@ -1,6 +1,6 @@
 # Document of a local site that references a master location (see Internezzo.HessMaster.locations.strategy 'reference').
-# Created, updated and removed automatically according to the "sites" property of the master location
-# (see Internezzo\HessMaster\Service\LocationReferenceSynchronizer), editors can't do that (see Policy.yaml).
+# Created, updated and removed automatically according to the products and services the master location is
+# linked to (see Internezzo\HessMaster\Service\LocationReferenceSynchronizer), editors can't do that (see Policy.yaml).
 'Internezzo.HessMaster:Document.LocationReference':
   superTypes:
     'Neos.Neos:Document': true

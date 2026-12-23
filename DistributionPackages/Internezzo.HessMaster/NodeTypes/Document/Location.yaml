@@ -1,9 +1,43 @@
+# Locations are not released for sites directly. They appear on all sites that at least one of the linked products or
+# services is released for (see Internezzo\HessMaster\Domain\Service\SiteReleaseService)
 'Internezzo.HessMaster:Document.Location':
   superTypes:
-    'Internezzo.HessMaster:Mixin.SiteRelease': true
+    'Internezzo.HessMaster:Mixin.CentralEntity': true
   ui:
     icon: location-pin
     label: i18n
   childNodes:
     main:
       type: 'Neos.Neos:ContentCollection'
+  properties:
+    # New locations stay hidden on all sites until an editor makes them visible
+    _hidden:
+      defaultValue: true
+    products:
+      type: references
+      options:
+        languageIndependent: true
+      ui:
+        label: i18n
+        help:
+          message: i18n
+        inspector:
+          group: document
+          position: 50
+          editorOptions:
+            nodeTypes: ['Internezzo.HessMaster:Document.Product']
+            startingPoint: '/sites/internezzo-hessmaster/products'
+    services:
+      type: references
+      options:
+        languageIndependent: true
+      ui:
+        label: i18n
+        help:
+          message: i18n
+        inspector:
+          group: document
+          position: 60
+          editorOptions:
+            nodeTypes: ['Internezzo.HessMaster:Document.Service']
+            startingPoint: '/sites/internezzo-hessmaster/services'

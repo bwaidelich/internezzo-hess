@@ -6,6 +6,22 @@
         <source>Location</source>
         <target>Standort</target>
       </trans-unit>
+      <trans-unit id="properties.products">
+        <source>Products</source>
+        <target>Produkte</target>
+      </trans-unit>
+      <trans-unit id="properties.products.ui.help.message">
+        <source>Determines the sites this location appears on: all sites that at least one linked product or service is released for. Applies to all languages</source>
+        <target>Bestimmt, auf welchen Sites der Standort erscheint: überall dort, wo mindestens ein verknüpftes Produkt oder eine verknüpfte Dienstleistung freigegeben ist. Gilt für alle Sprachen</target>
+      </trans-unit>
+      <trans-unit id="properties.services">
+        <source>Services</source>
+        <target>Dienstleistungen</target>
+      </trans-unit>
+      <trans-unit id="properties.services.ui.help.message">
+        <source>Determines the sites this location appears on: all sites that at least one linked product or service is released for. Applies to all languages</source>
+        <target>Bestimmt, auf welchen Sites der Standort erscheint: überall dort, wo mindestens ein verknüpftes Produkt oder eine verknüpfte Dienstleistung freigegeben ist. Gilt für alle Sprachen</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -5,6 +5,18 @@
       <trans-unit id="ui.label">
         <source>Location</source>
       </trans-unit>
+      <trans-unit id="properties.products">
+        <source>Products</source>
+      </trans-unit>
+      <trans-unit id="properties.products.ui.help.message">
+        <source>Determines the sites this location appears on: all sites that at least one linked product or service is released for. Applies to all languages</source>
+      </trans-unit>
+      <trans-unit id="properties.services">
+        <source>Services</source>
+      </trans-unit>
+      <trans-unit id="properties.services.ui.help.message">
+        <source>Determines the sites this location appears on: all sites that at least one linked product or service is released for. Applies to all languages</source>
+      </trans-unit>
     </body>
   </file>
 </xliff>

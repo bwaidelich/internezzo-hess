@@ -15,7 +15,7 @@ Internezzo:
       #              locations overview (see Internezzo\HessMaster\Routing\LocationAwareFrontendNodeRoutePartHandler).
       #              No nodes are created in the local sites.
       # 'reference': A "Internezzo.HessMaster:Document.LocationReference" document is created underneath each local
-      #              site's locations overview for every assigned site. Those documents reference the master location
+      #              site's locations overview for every site the location appears on. Those documents reference the master location
       #              and are kept in sync (see Internezzo\HessMaster\Service\LocationReferenceSynchronizer).
       #              After switching, run "./flow location:syncreferences" to create references for existing locations.
       #              Before switching back to 'virtual', run "./flow location:removereferences".

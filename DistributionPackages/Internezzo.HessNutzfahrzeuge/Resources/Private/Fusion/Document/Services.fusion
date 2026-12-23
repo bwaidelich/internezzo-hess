@@ -1,0 +1,6 @@
+prototype(Internezzo.HessNutzfahrzeuge:Document.Services) < prototype(Internezzo.HessNutzfahrzeuge:Document.AbstractPage) {
+  body.content >
+  body.content = Internezzo.HessNutzfahrzeuge:Component.EntityList {
+    entityType = 'Internezzo.HessMaster:Document.Service'
+  }
+}

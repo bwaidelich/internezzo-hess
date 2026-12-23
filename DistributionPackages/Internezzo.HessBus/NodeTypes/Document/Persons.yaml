@@ -1,0 +1,11 @@
+'Internezzo.HessBus:Document.Persons':
+  superTypes:
+    'Neos.Neos:Document': true
+  ui:
+    icon: users
+    label: i18n
+  properties:
+    title:
+      defaultValue: 'Personen'
+    uriPathSegment:
+      defaultValue: 'personen'

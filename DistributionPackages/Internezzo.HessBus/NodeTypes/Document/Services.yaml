@@ -1,0 +1,11 @@
+'Internezzo.HessBus:Document.Services':
+  superTypes:
+    'Neos.Neos:Document': true
+  ui:
+    icon: wrench
+    label: i18n
+  properties:
+    title:
+      defaultValue: 'Dienstleistungen'
+    uriPathSegment:
+      defaultValue: 'dienstleistungen'

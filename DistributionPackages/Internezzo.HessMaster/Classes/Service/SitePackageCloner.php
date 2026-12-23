@@ -26,6 +26,13 @@ class SitePackageCloner
     protected $templatePackageKey;
 
     /**
+     * Directory that contains the site packages
+     *
+     * @var string
+     */
+    protected $packagesPath = FLOW_PATH_ROOT . 'DistributionPackages';
+
+    /**
      * @return string path of the new package
      * @throws \InvalidArgumentException if the package key is invalid or already in use
      */
@@ -66,6 +73,6 @@ class SitePackageCloner
 
     private function packagePath(string $packageKey): string
     {
-        return Files::concatenatePaths([FLOW_PATH_ROOT, 'DistributionPackages', $packageKey]);
+        return Files::concatenatePaths([$this->packagesPath, $packageKey]);
     }
 }

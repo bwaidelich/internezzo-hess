@@ -7,6 +7,6 @@
     label: i18n
   properties:
     title:
-      defaultValue: 'Locations'
+      defaultValue: 'Standorte'
     uriPathSegment:
-      defaultValue: 'locations'
+      defaultValue: 'standorte'

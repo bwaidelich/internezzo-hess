@@ -1,4 +1,4 @@
-# Adds the selection of the sites a central entity is released for.
+# Adds the selection of the sites a central entity (product, service) is released for.
 # See Internezzo\HessMaster\Domain\Service\SiteReleaseService and Internezzo\HessMaster\Eel\CentralEntitiesHelper
 'Internezzo.HessMaster:Mixin.SiteRelease':
   abstract: true

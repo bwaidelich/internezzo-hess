@@ -1,0 +1,4 @@
+prototype(Internezzo.HessBus:Document.Persons) < prototype(Internezzo.HessBus:Document.AbstractPage) {
+  body.content >
+  body.content = afx`<h2>{q(node).property('title')}</h2>`
+}

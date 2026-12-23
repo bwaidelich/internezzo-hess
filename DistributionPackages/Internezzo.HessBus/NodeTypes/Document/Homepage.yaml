@@ -5,7 +5,13 @@
     icon: home
     label: i18n
   childNodes:
+    products:
+      type: 'Internezzo.HessBus:Document.Products'
+    services:
+      type: 'Internezzo.HessBus:Document.Services'
     locations:
       type: 'Internezzo.HessBus:Document.Locations'
+    persons:
+      type: 'Internezzo.HessBus:Document.Persons'
     main:
       type: 'Neos.Neos:ContentCollection'

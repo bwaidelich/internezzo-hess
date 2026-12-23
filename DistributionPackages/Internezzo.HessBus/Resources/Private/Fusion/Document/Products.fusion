@@ -1,0 +1,6 @@
+prototype(Internezzo.HessBus:Document.Products) < prototype(Internezzo.HessBus:Document.AbstractPage) {
+  body.content >
+  body.content = Internezzo.HessBus:Component.EntityList {
+    entityType = 'Internezzo.HessMaster:Document.Product'
+  }
+}

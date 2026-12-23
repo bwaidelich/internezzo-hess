@@ -101,8 +101,10 @@ class LanguageIndependentPropertySynchronizer
                 }
                 $isUpdated = false;
                 foreach ($propertyNames as $propertyName) {
-                    if ($variant->getProperty($propertyName) !== $node->getProperty($propertyName)) {
-                        $variant->setProperty($propertyName, $node->getProperty($propertyName));
+                    // References are compared and copied as identifiers, the nodes might not exist in the other language
+                    $value = $node->getProperty($propertyName, true);
+                    if ($variant->getProperty($propertyName, true) !== $value) {
+                        $variant->setProperty($propertyName, $value);
                         $isUpdated = true;
                     }
                 }

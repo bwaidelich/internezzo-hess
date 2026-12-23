@@ -2,7 +2,7 @@ prototype(Internezzo.HessBus:Document.Locations) < prototype(Internezzo.HessBus:
   body.content >
   body.content = Neos.Fusion:Component {
     # Depending on Internezzo.HessMaster.locations.strategy either the reference documents underneath this document ('reference')
-    # or the master locations that are assigned to this site via their "sites" property ('virtual')
+    # or the master locations that appear on this site because of their products and services ('virtual')
     locations = ${Configuration.setting('Internezzo.HessMaster.locations.strategy') == 'reference' ? q(node).children('[instanceof Internezzo.HessMaster:Document.LocationReference]').get() : Internezzo.HessMaster.CentralEntities.releasedFor(site, 'Internezzo.HessMaster:Document.Location')}
 
     renderer = afx`
@@ -27,6 +27,7 @@ prototype(Internezzo.HessBus:Document.Locations) < prototype(Internezzo.HessBus:
         1 = ${Neos.Caching.nodeTag(node)}
         2 = ${Neos.Caching.nodeTypeTag('Internezzo.HessMaster:Document.Location', node)}
         3 = ${Neos.Caching.descendantOfTag(node)}
+        4 = ${Neos.Caching.nodeTypeTag('Internezzo.HessMaster:Mixin.SiteRelease', node)}
       }
     }
   }

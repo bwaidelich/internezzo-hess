@@ -1,0 +1,11 @@
+'Internezzo.HessNutzfahrzeuge:Document.Products':
+  superTypes:
+    'Neos.Neos:Document': true
+  ui:
+    icon: truck
+    label: i18n
+  properties:
+    title:
+      defaultValue: 'Produkte'
+    uriPathSegment:
+      defaultValue: 'produkte'
