@@ -1,0 +1,12 @@
+# The persons are imported from BetterPortrait, so they can't be created manually
+'Internezzo.HessMaster:Document.Persons':
+  superTypes:
+    'Internezzo.HessMaster:Mixin.EntityFolder': true
+  ui:
+    icon: users
+    label: i18n
+  properties:
+    title:
+      defaultValue: 'Personen'
+    uriPathSegment:
+      defaultValue: 'personen'

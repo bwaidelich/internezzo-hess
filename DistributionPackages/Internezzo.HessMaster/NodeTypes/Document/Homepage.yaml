@@ -3,10 +3,18 @@
     'Neos.Neos:Site': true
   ui:
     icon: home
-    label: 'Internezzo.HessMaster Homepage'
+    label: i18n
   childNodes:
+    products:
+      type: 'Internezzo.HessMaster:Document.Products'
+    services:
+      type: 'Internezzo.HessMaster:Document.Services'
     locations:
       type: 'Internezzo.HessMaster:Document.Locations'
+    companies:
+      type: 'Internezzo.HessMaster:Document.Companies'
+    persons:
+      type: 'Internezzo.HessMaster:Document.Persons'
     main:
       type: 'Neos.Neos:ContentCollection'
   constraints:

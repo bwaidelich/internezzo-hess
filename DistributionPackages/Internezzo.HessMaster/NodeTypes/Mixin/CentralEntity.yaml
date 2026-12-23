@@ -1,0 +1,8 @@
+# Entity that is maintained in the master site and used by the other sites.
+#
+# Properties that apply to all languages can be marked with "options.languageIndependent: true", they are kept identical
+# in all language variants (see Internezzo\HessMaster\Service\LanguageIndependentPropertySynchronizer)
+'Internezzo.HessMaster:Mixin.CentralEntity':
+  abstract: true
+  superTypes:
+    'Neos.Neos:Document': true

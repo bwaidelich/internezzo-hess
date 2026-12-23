@@ -1,0 +1,6 @@
+Neos:
+  Neos:
+    userInterface:
+      translation:
+        autoInclude:
+          'Internezzo.HessNutzfahrzeuge': ['NodeTypes/*']

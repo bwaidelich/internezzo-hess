@@ -1,0 +1,14 @@
+'Internezzo.HessMaster:Document.Companies':
+  superTypes:
+    'Internezzo.HessMaster:Mixin.EntityFolder': true
+  ui:
+    icon: building
+    label: i18n
+  constraints:
+    nodeTypes:
+      'Internezzo.HessMaster:Document.Company': true
+  properties:
+    title:
+      defaultValue: 'Firmen'
+    uriPathSegment:
+      defaultValue: 'firmen'

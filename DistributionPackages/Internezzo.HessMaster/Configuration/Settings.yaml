@@ -1,5 +1,10 @@
 Internezzo:
   HessMaster:
+    # Node name of the site that contains the central entities. It has no public frontend, only the backend is available
+    masterSiteNodeName: 'internezzo-hessmaster'
+    siteTemplate:
+      # Site package that is copied for new sites (see "./flow hesssite:clone")
+      packageKey: 'Internezzo.HessNutzfahrzeuge'
     routing:
       # Absolute node path of the master "Locations" document that holds the actual location documents
       masterLocationsNodePath: '/sites/internezzo-hessmaster/locations'
@@ -15,3 +20,39 @@ Internezzo:
       #              After switching, run "./flow location:syncreferences" to create references for existing locations.
       #              Before switching back to 'virtual', run "./flow location:removereferences".
       strategy: 'reference'
+
+Neos:
+  ContentRepository:
+    contentDimensions:
+      # There are no fallbacks between languages, so "values" must only contain the language itself.
+      # To add a language, add a preset and run "./flow hesssite:setup" for every site that provides it.
+      'language':
+        label: 'Internezzo.HessMaster:Main:dimensions.language'
+        icon: 'icon-language'
+        default: 'de'
+        defaultPreset: 'de'
+        presets:
+          'de':
+            label: 'Deutsch'
+            values: ['de']
+            uriSegment: 'de'
+          'fr':
+            label: 'Français'
+            values: ['fr']
+            uriSegment: 'fr'
+          'it':
+            label: 'Italiano'
+            values: ['it']
+            uriSegment: 'it'
+
+  Fusion:
+    defaultContext:
+      'Internezzo.HessMaster.CentralEntities': 'Internezzo\HessMaster\Eel\CentralEntitiesHelper'
+
+  Neos:
+    userInterface:
+      # Users can switch to English in their user settings
+      defaultLanguage: 'de'
+      translation:
+        autoInclude:
+          'Internezzo.HessMaster': ['Main', 'NodeTypes/*']

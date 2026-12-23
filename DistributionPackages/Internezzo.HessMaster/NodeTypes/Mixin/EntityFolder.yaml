@@ -1,0 +1,5 @@
+# Folder of the master site that contains the central entities of one type
+'Internezzo.HessMaster:Mixin.EntityFolder':
+  abstract: true
+  superTypes:
+    'Neos.Neos:Document': true

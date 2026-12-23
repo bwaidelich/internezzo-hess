@@ -5,6 +5,9 @@
 prototype(Internezzo.HessMaster:Document.LocationReference) < prototype(Internezzo.HessNutzfahrzeuge:Document.AbstractPage) {
   @context.locationNode = ${q(node).property('location')}
 
+  # The page contains content of the master location and has to be flushed if that is edited, hidden or removed
+  @cache.entryTags.masterLocation = ${Neos.Caching.nodeTypeTag('Internezzo.HessMaster:Document.Location', node)}
+
   head.titleTag.content = ${locationNode ? q(locationNode).property('title') : q(node).property('title')}
 
   body.content >

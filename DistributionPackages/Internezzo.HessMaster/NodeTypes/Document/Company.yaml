@@ -1,0 +1,6 @@
+'Internezzo.HessMaster:Document.Company':
+  superTypes:
+    'Internezzo.HessMaster:Mixin.CentralEntity': true
+  ui:
+    icon: building
+    label: i18n

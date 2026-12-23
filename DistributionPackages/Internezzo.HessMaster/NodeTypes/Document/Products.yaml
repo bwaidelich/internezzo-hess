@@ -1,0 +1,14 @@
+'Internezzo.HessMaster:Document.Products':
+  superTypes:
+    'Internezzo.HessMaster:Mixin.EntityFolder': true
+  ui:
+    icon: truck
+    label: i18n
+  constraints:
+    nodeTypes:
+      'Internezzo.HessMaster:Document.Product': true
+  properties:
+    title:
+      defaultValue: 'Produkte'
+    uriPathSegment:
+      defaultValue: 'produkte'

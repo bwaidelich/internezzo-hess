@@ -1,0 +1,6 @@
+'Internezzo.HessMaster:Document.Service':
+  superTypes:
+    'Internezzo.HessMaster:Mixin.SiteRelease': true
+  ui:
+    icon: wrench
+    label: i18n

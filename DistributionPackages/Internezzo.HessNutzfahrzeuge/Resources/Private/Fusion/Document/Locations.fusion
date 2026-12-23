@@ -3,10 +3,10 @@ prototype(Internezzo.HessNutzfahrzeuge:Document.Locations) < prototype(Internezz
   body.content = Neos.Fusion:Component {
     # Depending on Internezzo.HessMaster.locations.strategy either the reference documents underneath this document ('reference')
     # or the master locations that are assigned to this site via their "sites" property ('virtual')
-    locations = ${Configuration.setting('Internezzo.HessMaster.locations.strategy') == 'reference' ? q(node).children('[instanceof Internezzo.HessMaster:Document.LocationReference]').get() : q(site).parent().children('internezzo-hessmaster').children('locations').children('[instanceof Internezzo.HessMaster:Document.Location]').filter('[sites *= "' + site.name + '"]').get()}
+    locations = ${Configuration.setting('Internezzo.HessMaster.locations.strategy') == 'reference' ? q(node).children('[instanceof Internezzo.HessMaster:Document.LocationReference]').get() : Internezzo.HessMaster.CentralEntities.releasedFor(site, 'Internezzo.HessMaster:Document.Location')}
 
     renderer = afx`
-      <h2>Hess Nutzfahrzeuge Standorte:</h2>
+      <h2>{q(node).property('title')}</h2>
       <ul>
         <Neos.Fusion:Loop items={props.locations} itemName="locationNode">
           <li>

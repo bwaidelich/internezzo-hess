@@ -1,9 +1,9 @@
 'Internezzo.HessMaster:Document.Locations':
   superTypes:
-    'Neos.Neos:Document': true
+    'Internezzo.HessMaster:Mixin.EntityFolder': true
   ui:
     icon: map-location
-    label: 'Locations'
+    label: i18n
   childNodes:
     main:
       type: 'Neos.Neos:ContentCollection'

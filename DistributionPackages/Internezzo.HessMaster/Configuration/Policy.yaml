@@ -1,4 +1,18 @@
 privilegeTargets:
+  # Central nodes can only be created, edited and removed in the master site. All other sites only read them.
+  # This applies to all users, therefore no role must be granted these privileges.
+  'Internezzo\HessMaster\Security\CreateCentralNodePrivilege':
+    'Internezzo.HessMaster:CentralNodes.CreateInOtherSites':
+      matcher: 'isCentralNodeInOtherSite()'
+
+  'Internezzo\HessMaster\Security\EditCentralNodePrivilege':
+    'Internezzo.HessMaster:CentralNodes.EditInOtherSites':
+      matcher: 'isCentralNodeInOtherSite()'
+
+  'Internezzo\HessMaster\Security\RemoveCentralNodePrivilege':
+    'Internezzo.HessMaster:CentralNodes.RemoveInOtherSites':
+      matcher: 'isCentralNodeInOtherSite()'
+
   'Neos\ContentRepository\Security\Authorization\Privilege\Node\CreateNodePrivilege':
     'Internezzo.HessMaster.PreventCreation':
       matcher: createdNodeIsOfType("Internezzo.HessMaster:Mixin.PreventCreation")
@@ -6,6 +20,11 @@ privilegeTargets:
   'Neos\ContentRepository\Security\Authorization\Privilege\Node\EditNodePrivilege':
     'Internezzo.HessMaster.PreventEdits':
       matcher: nodeIsOfType("Internezzo.HessMaster:Mixin.PreventEdits")
+
+  # Properties of the reference documents that are copied from the master location
+  'Neos\ContentRepository\Security\Authorization\Privilege\Node\EditNodePropertyPrivilege':
+    'Internezzo.HessMaster:LocationReference.EditSynchronizedProperties':
+      matcher: 'nodeIsOfType("Internezzo.HessMaster:Document.LocationReference") && nodePropertyIsIn(["title", "uriPathSegment", "location", "hidden"])'
 
   'Neos\ContentRepository\Security\Authorization\Privilege\Node\RemoveNodePrivilege':
     'Internezzo.HessMaster.PreventRemoval':

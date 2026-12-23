@@ -3,11 +3,14 @@ declare(strict_types=1);
 
 namespace Internezzo\HessMaster\Service;
 
+use Internezzo\HessMaster\Domain\Service\MasterSite;
+use Internezzo\HessMaster\Domain\Service\SiteReleaseService;
 use Neos\ContentRepository\Domain\Model\NodeInterface;
+use Neos\ContentRepository\Domain\Model\Workspace;
 use Neos\ContentRepository\Domain\Service\ContextFactoryInterface;
 use Neos\ContentRepository\Domain\Service\NodeTypeManager;
-use Neos\ContentRepository\Domain\Utility\NodePaths;
 use Neos\Flow\Annotations as Flow;
+use Neos\Flow\Security\Context as SecurityContext;
 use Neos\Neos\Domain\Service\SiteService;
 
 /**
@@ -17,8 +20,12 @@ use Neos\Neos\Domain\Service\SiteService;
  * Only active if the setting Internezzo.HessMaster.locations.strategy is set to "reference".
  *
  * The reference documents are created underneath the locations overview document (see
- * Internezzo.HessMaster:Mixin.LocationsOverview) of each assigned site in the same workspace and dimension
- * as the master location. They get a deterministic node name and identifier, so that variants of a location
+ * Internezzo.HessMaster:Mixin.LocationsOverview) of each assigned site in the same dimension as the master
+ * location. In personal workspaces nothing happens, the reference documents are synchronized in the target workspace
+ * as soon as the master location is published. Thus, editors don't have to publish changes in the local sites.
+ *
+ * The reference documents are read-only for editors (see Policy.yaml), so they are written without authorization
+ * checks. They get a deterministic node name and identifier, so that variants of a location
  * (e.g. other languages) end up as variants of the same reference document.
  *
  * @Flow\Scope("singleton")
@@ -44,10 +51,22 @@ class LocationReferenceSynchronizer
     protected $strategy;
 
     /**
-     * @Flow\InjectConfiguration(package="Internezzo.HessMaster", path="routing.masterLocationsNodePath")
-     * @var string
+     * @Flow\Inject
+     * @var MasterSite
      */
-    protected $masterLocationsNodePath;
+    protected $masterSite;
+
+    /**
+     * @Flow\Inject
+     * @var SiteReleaseService
+     */
+    protected $siteReleaseService;
+
+    /**
+     * @Flow\Inject
+     * @var SecurityContext
+     */
+    protected $securityContext;
 
     /**
      * @Flow\Inject
@@ -71,7 +90,7 @@ class LocationReferenceSynchronizer
      */
     public function onNodeAdded(NodeInterface $node): void
     {
-        if ($this->isActive() && $this->isLocation($node)) {
+        if ($this->isActive() && $this->isLocation($node) && !$this->isInPersonalWorkspace($node)) {
             $this->synchronize($node);
         }
     }
@@ -84,10 +103,10 @@ class LocationReferenceSynchronizer
      */
     public function onNodePropertyChanged(NodeInterface $node, string $propertyName, $oldValue, $newValue): void
     {
-        if (!$this->isActive() || !$this->isLocation($node)) {
+        if (!$this->isActive() || !$this->isLocation($node) || $this->isInPersonalWorkspace($node)) {
             return;
         }
-        if ($propertyName === 'sites' || in_array($propertyName, self::SYNCHRONIZED_PROPERTIES, true)) {
+        if ($propertyName === 'sites' || $propertyName === '_hidden' || in_array($propertyName, self::SYNCHRONIZED_PROPERTIES, true)) {
             $this->synchronize($node);
         }
     }
@@ -97,29 +116,54 @@ class LocationReferenceSynchronizer
      */
     public function onNodeRemoved(NodeInterface $node): void
     {
-        if ($this->isActive() && $this->isLocation($node)) {
+        if ($this->isActive() && $this->isLocation($node) && !$this->isInPersonalWorkspace($node)) {
             $this->removeReferences($node);
         }
     }
 
     /**
+     * Slot for the Workspace::afterNodePublishing signal
+     */
+    public function onNodePublished(NodeInterface $node, Workspace $targetWorkspace): void
+    {
+        if (!$this->isActive() || !$this->isLocation($node)) {
+            return;
+        }
+        if ($node->isRemoved()) {
+            $this->removeReferences($node, $targetWorkspace);
+        } else {
+            $this->synchronize($node, $targetWorkspace);
+        }
+    }
+
+    /**
      * Creates missing, updates existing and removes obsolete reference documents of the given master location
-     * in the workspace and dimension of the location node.
+     * in the dimension of the location node.
      *
+     * @param Workspace|null $workspace workspace of the reference documents, defaults to the workspace of the location node
      * @return array<string, string> site node name => action ('created', 'updated', 'removed', 'skipped')
      */
-    public function synchronize(NodeInterface $locationNode): array
+    public function synchronize(NodeInterface $locationNode, ?Workspace $workspace = null): array
+    {
+        $result = [];
+        $this->securityContext->withoutAuthorizationChecks(function () use ($locationNode, $workspace, &$result) {
+            $result = $this->synchronizeInternal($locationNode, $workspace);
+        });
+        return $result;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function synchronizeInternal(NodeInterface $locationNode, ?Workspace $workspace): array
     {
         $result = [];
         if (!$this->isLocation($locationNode)) {
             return $result;
         }
-        $assignedSites = $locationNode->getProperty('sites');
-        $assignedSites = is_array($assignedSites) ? $assignedSites : [];
-
-        foreach ($this->findLocalOverviewNodes($locationNode) as $siteNodeName => $overviewNode) {
+        foreach ($this->findLocalOverviewNodes($locationNode, $workspace) as $siteNodeName => $overviewNode) {
             $referenceNode = $overviewNode->getNode($this->referenceNodeName($locationNode));
-            if (!in_array($siteNodeName, $assignedSites, true)) {
+            if (!$this->siteReleaseService->isReleasedFor($locationNode, $siteNodeName)) {
                 if ($referenceNode !== null && !$referenceNode->isRemoved()) {
                     $referenceNode->remove();
                     $result[$siteNodeName] = 'removed';
@@ -146,28 +190,39 @@ class LocationReferenceSynchronizer
             foreach (self::SYNCHRONIZED_PROPERTIES as $propertyName) {
                 $referenceNode->setProperty($propertyName, $locationNode->getProperty($propertyName));
             }
+            if ($referenceNode->isHidden() !== $locationNode->isHidden()) {
+                $referenceNode->setHidden($locationNode->isHidden());
+            }
         }
         return $result;
     }
 
     /**
-     * Removes all reference documents of the given master location in its workspace and dimension
+     * Removes all reference documents of the given master location in its dimension
      *
+     * @param Workspace|null $workspace workspace of the reference documents, defaults to the workspace of the location node
      * @return array<string, string> site node name => action ('removed', 'skipped')
      */
-    public function removeReferences(NodeInterface $locationNode): array
+    public function removeReferences(NodeInterface $locationNode, ?Workspace $workspace = null): array
     {
         $result = [];
-        foreach ($this->findLocalOverviewNodes($locationNode) as $siteNodeName => $overviewNode) {
-            $referenceNode = $overviewNode->getNode($this->referenceNodeName($locationNode));
-            if ($referenceNode !== null && !$referenceNode->isRemoved()) {
-                $referenceNode->remove();
-                $result[$siteNodeName] = 'removed';
-            } else {
-                $result[$siteNodeName] = 'skipped';
+        $this->securityContext->withoutAuthorizationChecks(function () use ($locationNode, $workspace, &$result) {
+            foreach ($this->findLocalOverviewNodes($locationNode, $workspace) as $siteNodeName => $overviewNode) {
+                $referenceNode = $overviewNode->getNode($this->referenceNodeName($locationNode));
+                if ($referenceNode !== null && !$referenceNode->isRemoved()) {
+                    $referenceNode->remove();
+                    $result[$siteNodeName] = 'removed';
+                } else {
+                    $result[$siteNodeName] = 'skipped';
+                }
             }
-        }
+        });
         return $result;
+    }
+
+    private function isInPersonalWorkspace(NodeInterface $node): bool
+    {
+        return $node->getContext()->getWorkspace()->isPersonalWorkspace();
     }
 
     private function isLocation(NodeInterface $node): bool
@@ -176,17 +231,20 @@ class LocationReferenceSynchronizer
     }
 
     /**
-     * Returns the locations overview node of every local (= non-master) site that exists in the workspace and
-     * dimension of the given node, indexed by the site node name.
+     * Returns the locations overview node of every local (= non-master) site that exists in the given workspace
+     * and the dimension of the given node, indexed by the site node name.
      *
      * The nodes are fetched from a context that also contains hidden and removed nodes, so that references can
      * be removed/restored regardless of their state.
      *
      * @return array<string, NodeInterface>
      */
-    private function findLocalOverviewNodes(NodeInterface $locationNode): array
+    private function findLocalOverviewNodes(NodeInterface $locationNode, ?Workspace $workspace): array
     {
         $contextProperties = $locationNode->getContext()->getProperties();
+        if ($workspace !== null) {
+            $contextProperties['workspaceName'] = $workspace->getName();
+        }
         $contextProperties['invisibleContentShown'] = true;
         $contextProperties['removedContentShown'] = true;
         $contextProperties['inaccessibleContentShown'] = true;
@@ -198,7 +256,7 @@ class LocationReferenceSynchronizer
         }
         $overviewNodes = [];
         foreach ($sitesNode->getChildNodes('Neos.Neos:Site') as $siteNode) {
-            if (NodePaths::isSubPathOf($siteNode->getPath(), $this->masterLocationsNodePath)) {
+            if ($this->masterSite->contains($siteNode)) {
                 continue;
             }
             foreach ($siteNode->getChildNodes(self::OVERVIEW_NODE_TYPE) as $overviewNode) {

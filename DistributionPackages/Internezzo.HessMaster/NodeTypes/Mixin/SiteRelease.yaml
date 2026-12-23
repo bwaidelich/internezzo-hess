@@ -1,0 +1,27 @@
+# Adds the selection of the sites a central entity is released for.
+# See Internezzo\HessMaster\Domain\Service\SiteReleaseService and Internezzo\HessMaster\Eel\CentralEntitiesHelper
+'Internezzo.HessMaster:Mixin.SiteRelease':
+  abstract: true
+  superTypes:
+    'Internezzo.HessMaster:Mixin.CentralEntity': true
+  properties:
+    # Node names of the sites (e.g. "internezzo-hessbus")
+    sites:
+      type: array
+      defaultValue: []
+      options:
+        languageIndependent: true
+      ui:
+        label: i18n
+        help:
+          message: i18n
+        showInCreationDialog: true
+        inspector:
+          group: document
+          position: 50
+          editor: 'Neos.Neos/Inspector/Editors/SelectBoxEditor'
+          editorOptions:
+            multiple: true
+            allowEmpty: true
+            placeholder: i18n
+            dataSourceIdentifier: 'internezzo-hessmaster-local-sites'

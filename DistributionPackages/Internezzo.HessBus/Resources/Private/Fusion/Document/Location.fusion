@@ -9,5 +9,5 @@ prototype(Internezzo.HessMaster:Document.Location) < prototype(Internezzo.HessBu
     @context.activeNode = ${q(site).children('[instanceof Internezzo.HessMaster:Mixin.LocationsOverview]').get(0)}
   }
   body.content >
-  body.content = ${'Hess BUS: ' + q(node).property('title')}
+  body.content = ${q(node).property('title')}
 }

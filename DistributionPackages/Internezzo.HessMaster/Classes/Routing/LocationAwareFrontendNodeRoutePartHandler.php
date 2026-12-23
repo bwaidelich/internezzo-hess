@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace Internezzo\HessMaster\Routing;
 
+use Internezzo\HessMaster\Domain\Service\MasterSite;
+use Internezzo\HessMaster\Domain\Service\SiteReleaseService;
 use Internezzo\HessMaster\Service\LocationReferenceSynchronizer;
 use Neos\ContentRepository\Domain\Model\NodeInterface;
 use Neos\ContentRepository\Domain\Utility\NodePaths;
@@ -31,6 +33,9 @@ use Neos\Neos\Routing\FrontendNodeRoutePartHandler;
  * Resolving: a master location node requested from a non-master site it is assigned to is
  * rendered as "<overview path>/<location uriPathSegment>" on the current site instead of an
  * absolute link to the master site domain.
+ *
+ * Independent of the strategy, the live workspace of the master site is never matched because the master site has no
+ * public frontend.
  */
 class LocationAwareFrontendNodeRoutePartHandler extends FrontendNodeRoutePartHandler
 {
@@ -46,6 +51,18 @@ class LocationAwareFrontendNodeRoutePartHandler extends FrontendNodeRoutePartHan
     protected $masterLocationsNodePath;
 
     /**
+     * @Flow\Inject
+     * @var MasterSite
+     */
+    protected $masterSite;
+
+    /**
+     * @Flow\Inject
+     * @var SiteReleaseService
+     */
+    protected $siteReleaseService;
+
+    /**
      * Virtual locations are only enabled if this is set to 'virtual' (see Settings.yaml)
      *
      * @Flow\InjectConfiguration(package="Internezzo.HessMaster", path="locations.strategy")
@@ -59,6 +76,9 @@ class LocationAwareFrontendNodeRoutePartHandler extends FrontendNodeRoutePartHan
      */
     protected function matchValue($requestPath)
     {
+        if ($this->isPublicRequestToMasterSite((string)$requestPath)) {
+            return false;
+        }
         $matchResult = parent::matchValue($requestPath);
         if ($matchResult !== false) {
             return $matchResult;
@@ -67,6 +87,21 @@ class LocationAwareFrontendNodeRoutePartHandler extends FrontendNodeRoutePartHan
             return false;
         }
         return $this->matchVirtualLocation((string)$requestPath);
+    }
+
+    /**
+     * Paths without workspace (e.g. "de/home") address the live workspace, previews contain it (e.g. "de/home@user-admin")
+     */
+    private function isPublicRequestToMasterSite(string $requestPath): bool
+    {
+        if (preg_match('/@(?!live(;|\.|$))/', $requestPath) === 1) {
+            return false;
+        }
+        try {
+            return $this->getCurrentSite()->getNodeName() === $this->masterSite->getNodeName();
+        } catch (RoutingException\NoSiteException $exception) {
+            return false;
+        }
     }
 
     /**
@@ -109,7 +144,7 @@ class LocationAwareFrontendNodeRoutePartHandler extends FrontendNodeRoutePartHan
             return [null, null];
         }
         $siteNode = $contentContext->getCurrentSiteNode();
-        if ($siteNode === null || $this->isMasterSiteNode($siteNode)) {
+        if ($siteNode === null || $this->masterSite->contains($siteNode)) {
             return [null, null];
         }
 
@@ -129,7 +164,7 @@ class LocationAwareFrontendNodeRoutePartHandler extends FrontendNodeRoutePartHan
             return [null, null];
         }
         foreach ($masterLocationsNode->getChildNodes(self::LOCATION_NODE_TYPE) as $locationNode) {
-            if ($locationNode->getProperty('uriPathSegment') === $locationSegment && $this->isLocationAssignedToSite($locationNode, $siteNode->getName())) {
+            if ($locationNode->getProperty('uriPathSegment') === $locationSegment && $this->siteReleaseService->isReleasedFor($locationNode, $siteNode->getName())) {
                 return [$locationNode, $overviewNode];
             }
         }
@@ -218,7 +253,7 @@ class LocationAwareFrontendNodeRoutePartHandler extends FrontendNodeRoutePartHan
         if (NodePaths::isSubPathOf($requestSiteNodePath, $node->getPath())) {
             return null;
         }
-        if (!$this->isLocationAssignedToSite($node, $requestSite->getNodeName())) {
+        if (!$this->siteReleaseService->isReleasedFor($node, $requestSite->getNodeName())) {
             return null;
         }
         $requestSiteNode = $node->getContext()->getNode($requestSiteNodePath);
@@ -258,26 +293,8 @@ class LocationAwareFrontendNodeRoutePartHandler extends FrontendNodeRoutePartHan
         return $nodePath !== null ? $contentContext->getNode($nodePath) : null;
     }
 
-    /**
-     * Whether the given location has been assigned to the site with the given node name (see "sites" property)
-     *
-     * @param NodeInterface $locationNode
-     * @param string $siteNodeName
-     * @return bool
-     */
-    private function isLocationAssignedToSite(NodeInterface $locationNode, string $siteNodeName): bool
-    {
-        $assignedSites = $locationNode->getProperty('sites');
-        return is_array($assignedSites) && in_array($siteNodeName, $assignedSites, true);
-    }
-
     private function virtualLocationsEnabled(): bool
     {
         return $this->locationsStrategy === LocationReferenceSynchronizer::STRATEGY_VIRTUAL;
-    }
-
-    private function isMasterSiteNode(NodeInterface $siteNode): bool
-    {
-        return NodePaths::isSubPathOf($siteNode->getPath(), $this->masterLocationsNodePath);
     }
 }

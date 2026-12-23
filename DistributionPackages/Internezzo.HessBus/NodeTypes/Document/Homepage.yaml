@@ -3,7 +3,7 @@
     'Neos.Neos:Site': true
   ui:
     icon: home
-    label: 'Internezzo.HessBus Homepage'
+    label: i18n
   childNodes:
     locations:
       type: 'Internezzo.HessBus:Document.Locations'

@@ -1,0 +1,6 @@
+'Internezzo.HessMaster:Document.Product':
+  superTypes:
+    'Internezzo.HessMaster:Mixin.SiteRelease': true
+  ui:
+    icon: truck
+    label: i18n

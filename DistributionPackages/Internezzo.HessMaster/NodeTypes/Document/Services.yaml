@@ -1,0 +1,14 @@
+'Internezzo.HessMaster:Document.Services':
+  superTypes:
+    'Internezzo.HessMaster:Mixin.EntityFolder': true
+  ui:
+    icon: wrench
+    label: i18n
+  constraints:
+    nodeTypes:
+      'Internezzo.HessMaster:Document.Service': true
+  properties:
+    title:
+      defaultValue: 'Dienstleistungen'
+    uriPathSegment:
+      defaultValue: 'dienstleistungen'
